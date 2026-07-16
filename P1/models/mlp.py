@@ -1,0 +1,62 @@
+import torch
+import torch.nn as nn
+import torch.optim as optim
+from torch.utils.data import DataLoader, TensorDataset
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+# 1. Buat dataset sederhana (misal: titik 2D dalam 2 kelas)
+N = 500
+X = torch.randn(N, 2)
+y = (X[:, 0] * X[:, 1] > 0).long()  # label 1 jika x*y > 0
+
+# Normalisasi
+mean = X.mean(dim=0, keepdim=True)
+std = X.std(dim=0, keepdim=True) + 1e-8
+X_norm = (X - mean) / std
+
+dataset = TensorDataset(X_norm, y)
+loader = DataLoader(dataset, batch_size=32, shuffle=True)
+
+# 2. Model MLP
+class SimpleMLP(nn.Module):
+    def __init__(self, input_dim=2, hidden_dim=16, num_classes=2):
+        super().__init__()
+        self.fc1 = nn.Linear(input_dim, hidden_dim)
+        self.act = nn.ReLU()
+        self.fc2 = nn.Linear(hidden_dim, num_classes)
+
+    def forward(self, x):
+        h = self.act(self.fc1(x))
+        out = self.fc2(h)
+        return out
+
+model = SimpleMLP().to(device)
+
+criterion = nn.CrossEntropyLoss()
+optimizer = optim.SGD(model.parameters(), lr=0.1)
+
+# 3. Training loop
+for epoch in range(50):
+    model.train()
+    total_loss = 0.0
+    correct, total = 0, 0
+
+    for xb, yb in loader:
+        xb, yb = xb.to(device), yb.to(device)
+
+        logits = model(xb)
+        loss = criterion(logits, yb)
+
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+        total_loss += loss.item() * xb.size(0)
+        _, preds = torch.max(logits, 1)
+        correct += (preds == yb).sum().item()
+        total += yb.size(0)
+
+    avg_loss = total_loss / total
+    acc = correct / total
+    print(f"Epoch {epoch+1:2d} | Loss: {avg_loss:.4f} | Akurasi: {acc:.4f}")

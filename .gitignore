@@ -1,0 +1,32 @@
+# Virtual Environment
+dl_praktikum/
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.pyc
+
+# Dataset
+MNIST/
+data/
+datasets/
+*.tar
+*.tar.gz
+*.zip
+
+# Model
+*.pth
+*.pt
+*.ckpt
+
+# Jupyter
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
